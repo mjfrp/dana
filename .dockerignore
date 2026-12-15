@@ -1,0 +1,8 @@
+*
+!app.mjs
+!database.mjs
+!schema.sql
+!server
+!server/**
+!static
+!static/**

@@ -1,0 +1,23 @@
+{
+  "name": "جزیرهٔ دانا",
+  "short_name": "دانا",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "fa",
+  "dir": "rtl",
+  "background_color": "#f5faff",
+  "theme_color": "#f5faff",
+  "icons": [
+    {
+      "src": "./art/icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./art/small.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

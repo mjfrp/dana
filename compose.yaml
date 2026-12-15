@@ -1,0 +1,28 @@
+name: dana-island
+services:
+  dana:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DANA_PORT:-8766}:8000"
+    volumes:
+      - progress:/data
+    networks:
+      dana: {}
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      start_period: 12s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+networks:
+  dana:
+    name: dana_island_net
+volumes:
+  progress:
+    name: dana_island_progress

@@ -1,0 +1,13 @@
+.env
+__pycache__/
+data/
+*.db
+*.sqlite3*
+*.key
+*.bak
+*.zip
+*.log
+node_modules/
+.managed.json
+compose.override.yaml
+Caddyfile

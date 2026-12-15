@@ -1,0 +1,6 @@
+# Add to an existing host block, before the catch-all handler
+redir /dana /dana/ 308
+handle_path /dana/* {
+    reverse_proxy 127.0.0.1:8766
+}
+# For Caddy in Docker on dana_island_net, use reverse_proxy dana:8000
