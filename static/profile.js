@@ -4,6 +4,7 @@
  const messages={
   fields:'اسم ۲ تا ۳۰ حرف و رمز دست‌کم ۶ کاراکتر باشه. برای اسم از حروف، عدد یا فاصله استفاده کن.',
   funds:'سکه کافی نیست. چند سؤال دیگه حل کن.',choice:'اول باید این دوست رو آزاد کنی.',
+  locked:'برای موج‌سواری یک مرحلهٔ تازه از ریاضی یا علوم رو حل کن.',
   family:'کد خانواده رو از بزرگ‌ترت بگیر و دوباره بررسی کن.',
   taken:'این اسم توی این کلاس حساب داره. وارد شو یا اسم دیگه‌ای انتخاب کن.',
   invalid:'اسم یا رمز درست نیست. کلاس انتخابی رو هم بررسی کن.',
@@ -83,11 +84,12 @@
      if(queuedPractice){v.prefs.hero=before.prefs.hero;v.prefs.hat=before.prefs.hat}
      return v;
     });
-    for(const entry of queue){Object.assign(before.records,entry.records);before.prefs=entry.prefs;if(entry.surf){const flight=D.Surf.replay(before,entry.surf);if(flight)D.Surf.remember(before,flight)}}
+    for(const entry of queue){Object.assign(before.records,entry.records);before.prefs=entry.prefs;if(entry.surf){const flight=D.Surf.replay(before,entry.surf);if(flight)D.Surf.finish(before,flight)}}
     if(queuedPractice)warning='تمرین دیروز تمام شده. پاسخ‌های فصل‌ها رو نگه داشتیم.';
    }
    else warning='نسخهٔ دستگاه دیگری ذخیره شده بود. بازی از آخرین ذخیرهٔ سرور ادامه پیدا می‌کنه.';
   }
+  queue=queue.filter(v=>!v.surf||v.surf.id);
   let stopped=false,buying=false,uploading=null,localWrite=Promise.resolve(),badCache=false;
   const report=(event,msg='')=>{if(!stopped)notify(event,msg)};
   const backup=()=>{
@@ -132,6 +134,22 @@
     const value={date:s.date,prefs:{...s.prefs},records:k?{[k]:JSON.parse(JSON.stringify(s.records[k]))}:{}};
     if(surf)value.surf=surf;
     queue.push(value);backup();report('saving');void flush();
+   },
+   async launchWave(key,hero,hat){
+    if(stopped||buying||!record.token)throw {reason:'offline'};
+    buying=true;
+    const initial=record.state;
+    try{
+     await flush();
+     if(stopped||queue.length)throw {reason:'offline'};
+     if(initial!==record.state)throw {reason:'conflict'};
+     const data=await api('wave',{...bound,key,hero,hat,version:record.version},record.token);
+     if(stopped)throw {reason:'expired'};
+     record.version=data.version;
+     record.state.wave=data.wave;
+     backup();report('saved');
+     return data.wave;
+    }finally{buying=false}
    },
    async buy(hero,item){
     if(stopped||buying||!record.token)throw {reason:'offline'};

@@ -442,7 +442,107 @@ const stories=['مداد','بادکنک','برچسب','تیله','دفتر','م�
 const fruit=['سیب','انار','هلو','گلابی','نارنگی','انجیر','آلو','گردو'];
 const kids=['رها','پارسا','یاس','آراد','آوا','سینا','نیلوفر','آرمان','بهار','نوید','سارا','کسری'];
 const sideName=['','','','مثلث','مربع','پنج‌ضلعی','شش‌ضلعی','هفت‌ضلعی','هشت‌ضلعی'];
-function question(ch,stage,j,shuffleFlag,R) {
+// Hints teach a method, before submission. They never influence RNG, signatures or saved answers.
+const tips2={
+ 1:['هر میله را یک دستهٔ ده‌تایی حساب کن. بعد مکعب‌های تکی را بشمار.',
+    'در عدد دو رقمی، رقم سمت راست یکی‌ها و رقم سمت چپ ده‌تایی‌ها را نشان می‌دهد.',
+    'از عدد اول تا دوم چند خانه رفتی؟ با همان اندازه و در همان جهت ادامه بده.',
+    'اول رقم دهگان را مقایسه کن. فقط اگر برابر بود به یکان نگاه کن.',
+    'یک ردیف جدول صدتایی یعنی ده خانه. برای عدد وسط از همسایه‌اش یک خانه جلو برو.',
+    'هر بسته یک ده‌تایی است. بعد به یکی‌ها نگاه کن.',
+    'برای ساختن عدد، یکان را سمت راست و دهگان را سمت چپ بگذار.',
+    'از روی رقم دهگان تعداد دسته‌ها را پیدا کن. رقم یکان تعداد تکی‌هاست.',
+    'از چپ به راست نگاه کن. اندازه و جهت گام‌ها را پیدا کن.',
+    'خانهٔ شروع را نشمار. به ازای هر قدم، یک خانه جلو برو.'],
+ 3:['از یک گوشه شروع کن و با انگشت دور شکل بچرخ. یک جا را دوبار نشمار.',
+    'ضلع‌های هر شکل را جدا بشمار و دو تعداد را جمع کن.',
+    'ضلع‌های دو شکل را جفت کن. چند ضلع بدون جفت ماند؟',
+    'شکل را در ذهنت صاف کن. تعداد ضلع‌ها با چرخاندن عوض نمی‌شود.',
+    'برای هر ضلع یک چوب بگذار و چوب‌های همهٔ شکل‌ها را یکی‌یکی بشمار.',
+    'چوب‌های مصرف‌شده را کنار چوب‌های باقی‌مانده بکش.',
+    'فرض کن کاغذ را روی خط تا می‌زنی. هر خانهٔ رنگی باید یک همتا داشته باشد.',
+    'برای هر شکل کوچک، گوشه‌ها را بشمار. تعداد ضلع و گوشه برابر است.',
+    'شکل اول و سوم مثل هم‌اند. بعد از هر کدام چه شکلی می‌آید؟',
+    'روی گوشه‌های شکل با مداد نقطه بگذار و بعد بشمار.'],
+ 4:['از سمت راست به‌ترتیب یکی‌ها، ده‌تایی‌ها و صدتایی‌ها را بخوان.',
+    'از راست به چپ سه خانه بکش و بالایشان بنویس یکان، دهگان و صدگان.',
+    'هر قسمت را در خانهٔ خودش بنویس. اگر ده‌تایی نداری، صفر بگذار.',
+    'از عدد کوچک‌تر فقط یک خانه جلو برو.',
+    'اول ببین کدام رقم تغییر می‌کند. گام یکی، ده‌تایی یا صدتایی است؟',
+    'هر جعبه یک صدتایی و هر بسته یک ده‌تایی است.',
+    'فقط یک واحد به رقم صدگان اضافه کن. بقیهٔ رقم‌ها ثابت می‌مانند.',
+    'عدد را به صدتایی، ده‌تایی و یکی جدا کن. به جای خانهٔ خالی صفر بگذار.',
+    'جدول سه‌خانه بکش. فقط خانه‌هایی را که سؤال گفته تغییر بده.',
+    'با رقم صدگان شروع کن. کارت استفاده‌شده را کنار بگذار.'],
+ 5:['از سر مداد تا نوک آن فاصله‌های بین خط‌ها را بشمار، نه خود خط‌ها را.',
+    'یک متر ۱۰۰ سانتی‌متر است. از طولی که داری تا ده‌تایی بعدی و بعد تا ۱۰۰ بشمار.',
+    'روی خط‌کش جای شروع و پایان مداد را جدا ببین. شمارهٔ انتهای مداد را بخوان.',
+    'به طول یک قدم بزرگ فکر کن. یک اتاق را با کدام واحد راحت‌تر می‌سنجیم؟',
+    'از عدد کوچک‌تر تا عدد بزرگ‌تر بشمار. چند سانتی‌متر جلو رفتی؟',
+    'تکهٔ بریده‌شده را خط بزن و طول باقی‌مانده را حساب کن.',
+    'از طول نخ تا اندازه‌ای که می‌خواهی، رو به جلو بشمار.',
+    'هر متر ۱۰۰ سانتی‌متر است. از هر عدد تا ۱۰۰ بشمار و جفتش را انتخاب کن.',
+    'اگر دو تکه به هم می‌رسند جمع کن و اگر تکه‌ای جدا می‌شود کم کن.',
+    'اول طول هر دو تکه را با هم حساب کن.'],
+ 7:['قسمت‌های مساوی را بشمار. تعداد رنگی‌ها بالا و تعداد کل قسمت‌ها پایین نوشته می‌شود.',
+    'دو دستهٔ هم‌اندازه بکش. هر بار در هر دسته یکی بگذار تا همه پخش شوند.',
+    'خانه‌های سفید را بشمار. اگر رنگ خانه‌ای پاک شود، آن هم سفید می‌شود.',
+    'مهره‌های دو رنگ را جفت کن. کدام رنگ بیشتر می‌ماند؟',
+    'عدد پایین خطِ کسر نشان می‌دهد کل شکل چند قسمت مساوی دارد.',
+    'قسمت‌های باقی‌مانده را بالا و تعداد اولیهٔ تکه‌ها را پایین بنویس.',
+    'عدد پایین خط کسر تعداد تمام تکه‌های مساوی است. تعداد تکه‌های خواسته‌شده را بالا بنویس.',
+    'یک قسمت یعنی بالای کسر عدد یک است. تعداد همهٔ قسمت‌ها را پایین بنویس.',
+    'چک کن رنگی که می‌خواهی در کیسه هست یا نه. آیا رنگ دیگری هم هست؟',
+    'دو نیمهٔ برابر را کنار هم تصور کن.'],
+ 8:['نام میوه را زیر ستون پیدا کن. از بالای ستون به سمت عددهای کنار نمودار برو.',
+    'تعداد هر میوه را جدا بنویس، بعد هر سه را با هم جمع کن.',
+    'بلندترین و کوتاه‌ترین ستون را پیدا کن و فاصلهٔ بالای آن‌ها را بشمار.',
+    'به ارتفاع ستون‌ها دقت کن. نام هر میوه زیر ستون خودش است.',
+    'دقت کن که میوهٔ تازه به یک ستون اضافه می‌شود یا به هر سه ستون.',
+    'عدد کوچک‌تر را از عدد بزرگ‌تر کم کن.',
+    'عدد دو ستون خواسته‌شده را بخوان و با هم جمع کن.',
+    'نام میوه را به عدد بالای ستون خودش وصل کن.',
+    'برای هر ستاره به تعداد رأی‌هایش نقطه بکش. بعد همهٔ نقطه‌ها را بشمار.',
+    'در ذهن خود میوه‌های خواسته‌شده را از نمودار بردار و بقیه را بشمار.']
+};
+function guide2(q,ch,j){
+ const c=Number(ch.slice(3)),f=q.fig?.[0]==='formula'?q.fig[1]:'';
+ let hint=q.hint||tips2[c]?.[j];
+ if(c===1&&j===1&&q.level===2)hint='روی جدول صدتایی تا اولین عددی که به صفر ختم می‌شود جلو برو. حالا رقم دهگان را بخوان.';
+ if(c===1&&j===4)hint=f?'از عدد سمت چپ یکی جلو برو.':'یک ردیف در جدول صدتایی بالا برو. فقط رقم دهگان یک واحد کم می‌شود.';
+ if(c===1&&j===8&&!f)hint='از عدد داده‌شده یک خانه جلو برو.';
+ if(c===1&&j===5&&q.level===2)hint='اول یک بستهٔ ده‌تایی را کنار بگذار و بقیهٔ بسته‌ها و یکی‌ها را بشمار.';
+ if(c===5&&j===1&&q.level===2)hint='اول دو تکه را با هم حساب کن. بعد از آن عدد تا ۱۰۰ بشمار.';
+ if(c===5&&j===8)hint=q.level===2?'از اندازهٔ تکهٔ بریده‌شده تا ۱۰۰ بشمار. حالا تکهٔ جدید را اضافه کن.':q.level===0?'هر دو نوار هم‌اندازه‌اند. طولشان را با هم جمع کن.':'از تعداد مترها یک گام به عقب برگرد.';
+ if(c===2||c===6){
+  const inv=/^(\d+) − ___ = (\d+)$/.exec(f);
+  if(inv){
+   const [,start,left]=inv;
+   hint='اول '+start+' تا داشتی و حالا '+left+' تا مانده. برای پیدا کردن تعداد برداشته‌شده، از '+left+' تا '+start+' جلو برو و اندازهٔ گام‌ها را جمع کن.';
+   const span=Number(start)-Number(left),unit=c===6?100:10;
+   const hop=Math.floor(span/unit)*unit;
+   if(hop>0&&hop<span){
+    q.bridge=[+left,+left+hop,+start,hop];
+    hint='از '+left+' تا '+(+left+hop)+'، '+hop+' تا جلو رفتیم. تا '+start+' چند تای دیگر مانده؟ اندازهٔ دو پرش را جمع کن.';
+   }
+   q.guided=true;
+  }else if(/(___ \+|\+ ___)/.test(f)){
+   const [known,total]=f.match(/\d+/g);
+   hint='از '+known+' شروع کن. باید چند تا جلو بروی تا به '+total+' برسی؟ می‌توانی '+known+' را از '+total+' کم کنی.';
+   q.guided=true;
+  }else if(!hint){
+   hint=j===6?'از عدد کوچک‌تر شروع کن. ده‌تا ده‌تا و بعد یکی‌یکی به عدد بزرگ‌تر برس.':
+    j===3&&q.kind==='mc'?'عدد اول را در همهٔ گزینه‌ها نگاه کن. وقتی برابر است، عدد دوم را مقایسه کن.':
+    j===8&&q.level===2?'اول تفریق سمت چپ را انجام بده. حالا به جواب آن، عدد بعدی را اضافه کن.':
+    c===2?'ده‌تایی‌ها و یکی‌ها را جدا کن. با علامت جمع جلو برو و با تفریق عقب برگرد.':
+    'عددها را در جدول صدگان، دهگان و یکان زیر هم بنویس. از یکان شروع کن و اگر لازم شد یک بستهٔ بزرگ‌تر را باز کن.';
+  }
+ }
+ if(hint)q.hint=hint;
+ return q;
+}
+
+function question(ch,stage,j,shuffleFlag,R,current) {
  const {r,pick,shuffle}=R,lv=D.level(stage),easy=lv===0,hard=lv===2,alt=!!shuffleFlag;
  const person=pick(kids),thing=pick(stories),food=pick(fruit);
  const choices=(text,a,why,fig,wrongs=[],gap=false)=>{
@@ -456,6 +556,10 @@ function question(ch,stage,j,shuffleFlag,R) {
     let b=fix(+a+n*step);
     if(b>=0&&!seen.has(key(b))){opts.push(String(b));seen.add(key(b))}
    }
+  }
+  if(current&&(ch==='m2-2'||ch==='m2-6')){
+   const max=ch==='m2-2'?99:999;
+   for(let i=opts.length-1;i>=1;i--)if(Number(opts[i])>max||Number(opts[i])<0)opts.splice(i,1);
   }
   if(opts.length<(gap?3:4))throw Error('Missing options: '+text);
   return {text,kind:gap?'gap':'mc',a:String(a),choices:shuffle(opts.slice(0,gap?3:4)),why,fig};
@@ -476,7 +580,8 @@ function question(ch,stage,j,shuffleFlag,R) {
  
  switch(ch){
  case 'm2-1':{
-  const a=r(easy?1:3,easy?4:8),b=r(1,8),v=10*a+b,h=r(1,7),k=pick(easy?[2,5]:[2,3,4,5,10]),u=r(1,40);
+  const a=r(easy?1:3,easy?4:8),b=r(1,8),v=10*a+b,h=r(1,current&&easy?Math.min(7,9-b):7),k=pick(easy?[2,5]:[2,3,4,5,10]),u=r(1,40);
+  if(current&&j===9&&!hard)return story(person+' روی خانهٔ '+v+' ایستاده است. '+h+' خانه جلو می‌رود. به کدام خانه می‌رسد؟',v+h,'',eq(v,'+',h,v+h),'از خانهٔ شروع، یکی‌یکی رو به جلو بشمار.');
   if(hard&&j===2)return num('اول فاصلهٔ دو عدد را پیدا کن. جای خالی کدام است؟',u+2*k,'هر بار '+k+' تا کم کن.',F([u+5*k,u+4*k,u+3*k,'___',u+k].join(' • ')));
   if(hard&&j===1)return num('عدد '+v+' را '+(10-b)+' تا بیشتر کن. حالا چند ده‌تایی کامل داری؟',a+1,eq(v,'+',10-b,v+10-b)+' یعنی '+(a+1)+' ده‌تایی.');
   switch(j){
@@ -496,12 +601,24 @@ function question(ch,stage,j,shuffleFlag,R) {
   const big=ch==='m2-6',m=big?100:10,unit=big?10:1;
   let a=r(2*m,5*m-1),b=r(m,3*m-1),z=r(6*m,9*m-1),c=r(m,3*m-1),e=r(1,m-1),d=r(1,3)*m;
   if(easy){a=r(2,5)*m+r(1,4)*unit;b=r(1,3)*m+r(1,4)*unit;z=r(6,8)*m+r(5,9)*unit;c=r(1,4)*m+r(1,4)*unit}
+  if(current&&stage>=6)c=r(m,5*m-1);
+  if(current&&stage<=5){
+   // Counting by tens/hundreds first. Introduce a missing operand only after direct operations.
+   const bundle=stage<=2;
+   a=r(2,4)*m+r(1,4)*unit;b=r(1,3)*m+(bundle?0:r(1,4)*unit);
+   z=r(6,8)*m+r(5,9)*unit;c=r(1,4)*m+(bundle?0:r(1,4)*unit);
+   e=r(1,Math.min(4,Math.floor(((a+b)%m)/unit)))*unit;
+   if(j===2)return num('از '+z+'، '+d+' تا عقب برو. به کدام عدد می‌رسی؟',z-d,eq(z,'−',d,z-d),null,'',big?'فقط از تعداد صدتایی‌ها کم کن.':'فقط از تعداد ده‌تایی‌ها کم کن.');
+   if(j===4)return num('حاصل جمع را بنویس.',a+c,eq(a,'+',c,a+c),F(a+' + '+c+' = ___'),'',big?'صدتایی‌ها را با هم و ده‌تایی‌ها را با هم جمع کن.':'از ده‌تایی‌ها شروع کن. بعد یکی‌ها را اضافه کن.');
+   if(j===6&&bundle)return num('از '+(a+b)+' به اندازهٔ '+b+' تا برگرد. کجا می‌رسی؟',a,eq(a+b,'−',b,a),null,'',big?'صدتا صدتا عقب برو.':'ده‌تا ده‌تا عقب برو.');
+   if(j===3&&bundle)return gap('با برداشتن '+d+' تا از '+z+'، عدد ___ می‌ماند.',z-d,eq(z,'−',d,z-d),[z-d-unit,z-d+unit]);
+  }
   switch(j){
    case 0:return calc(a,'+',b,a+b,true);
    case 1:return calc(z,'−',c,z-c);
    case 2:return num('چه عددی کم شده است؟',c,'اختلاف را از عدد آغازین کم کن. '+eq(z,'−',z-c,c),F(z+' − ___ = '+(z-c)));
    case 3:return alt?choices('کدام عبارت جواب بزرگ‌تری دارد؟',math(a,'+',b+2),'در همهٔ عبارت‌ها عدد اول یکسان است. عدد دوم را مقایسه کن.',null,[math(a,'+',b-1),math(a,'+',b),math(a,'+',b+1)]):gap('اگر به '+a+'، '+d+' تا اضافه کنیم، ___ می‌شود.',a+d,eq(a,'+',d,a+d),[a-d>=0?a-d:a-1,a+d+unit]);
-   case 4:return num(alt?'اول جمع کن، بعد جای خالی را پیدا کن.':'کدام عدد دو طرف را برابر می‌کند؟',b,eq(a+b,'−',a,b),F((alt?'___ + '+a:a+' + ___')+' = '+(a+b)));
+   case 4:return num(alt?(current?'کدام عدد را به عددِ داده‌شده اضافه کنیم؟':'اول جمع کن، بعد جای خالی را پیدا کن.'):'کدام عدد دو طرف را برابر می‌کند؟',b,eq(a+b,'−',a,b),F((alt?'___ + '+a:a+' + ___')+' = '+(a+b)));
    case 5:return story(person+' '+a+' '+thing+' دارد. '+b+' '+thing+' دیگر می‌گیرد'+(easy?'':' و '+e+' تا به دوستش می‌دهد')+'. حالا چند تا دارد؟',a+b-(easy?0:e),thing,eq(a,'+',b,a+b)+(easy?'':' سپس '+eq(a+b,'−',e,a+b-e)),'اول آنچه گرفته اضافه کن.');
    case 6:return choices(alt?'فاصلهٔ بین دو عدد چقدر است؟':'برای رسیدن از عدد کوچک به عدد بزرگ چند تا جلو برویم؟',z-a,eq(z,'−',a,z-a),F(a+'     • • •     '+z),[z-a+unit,z-a+10,z-a-1]);
    case 7:return pair('هر عبارت را به جوابش وصل کن.',[[math(a,'+',d),a+d],[math(a,'−',unit),a-unit],[math(a,'+',unit),a+unit]],'به نشانه‌های جمع و تفریق و مرتبهٔ رقم‌ها دقت کن.');
@@ -708,26 +825,27 @@ function question(ch,stage,j,shuffleFlag,R) {
  }
  throw Error('Unsupported chapter '+ch);
 }
+D.guide2=guide2;
 D.signature=q=>JSON.stringify([q.legacyKey||q.text,q.fig||'',q.pairs||'',q.choices&&!q.pairs&&/^(بزرگ‌ترین عدد|کوچک‌ترین عدد|کدام کسر بزرگ‌تر|کدام عبارت جواب)/.test(q.text)?q.choices.slice().sort():[]]);
 D.code=q=>{let h=2166136261;for(let t of D.signature(q))h=Math.imul(h^t.charCodeAt(0),16777619);return h>>>0};
-D.makeStage=(ch,index,seed,used=new Set())=>{
+D.makeStage=(ch,index,seed,used=new Set(),current=true)=>{
  const R=D.Rng((seed^Math.imul(index,2654435761))>>>0),qs=[];
  for(let j=0;j<10;j++){
   for(let n=0;;n++){
    if(n>499)throw Error('Insufficient unique items '+ch+' @'+index+' #'+j);
-   const q=question(ch,index,j,(index+j+n)%2,R);
+   const q=question(ch,index,j,(index+j+n)%2,R,current);
    const key=D.code(q);if(used.has(key))continue;
    if(q.choices&&new Set(q.choices.map(x=>D.norm(x))).size!==q.choices.length)continue;
-   used.add(key);q.skill=j;q.level=D.level(index);qs.push(q);break;
+   used.add(key);q.skill=j;q.level=D.level(index);if(ch.startsWith("m2-"))guide2(q,ch,j);qs.push(q);break;
   }
  }
  return [...R.shuffle(qs.slice(0,4)),...R.shuffle(qs.slice(4,9)),qs[9]];
 };
-D.bank=(ch,seed)=>{
+D.bank=(ch,seed,current=true)=>{
  const used=new Set();
- return Array.from({length:10},(_,i)=>D.makeStage(ch,i+1,seed,used));
+ return Array.from({length:10},(_,i)=>D.makeStage(ch,i+1,seed,used,current));
 };
-D.stage=(ch,i,r)=>r.avoid?D.makeStage(ch,i,r.seed,new Set(r.avoid)):D.bank(ch,r.seed)[i-1];
+D.stage=(ch,i,r)=>r.avoid?D.makeStage(ch,i,r.seed,new Set(r.avoid),r.course===2):D.bank(ch,r.seed,r.course===2)[i-1];
 })(Dana);
 
 'use strict';
@@ -795,22 +913,56 @@ D.stage=(ch,i,r)=>r.avoid?D.makeStage(ch,i,r.seed,new Set(r.avoid)):D.bank(ch,r.
   }
   if(!D.owns(s,s.prefs.hero,s.prefs.hat))s.prefs.hat=0;
   s.shop.looks[s.prefs.hero]=s.prefs.hat;
+  D.Surf?.bind(s);
+  // Preserve answered v4.1 daily questions. Refill only unanswered slots at the child's actual level.
+  const day=s.records.dm;
+  if(grade==='2'&&day&&!day.scope&&!day.done){
+   day.scope=D.mathScope(s);day.retain=day.answers.reduce((n,a,i)=>a===null?n:n|(1<<i),0);
+  }
   return true;
  };
  D.dayKey=(time=Date.now())=>new Date(time+12600000).toISOString().slice(0,10);
  D.playerName=s=>String(s||'').normalize('NFKC').replace(/[\u200c\u200d]/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک').trim().replace(/\s+/g,' ');
  D.identity=s=>D.norm(D.playerName(s)).toLowerCase();
- D.dailySet=(grade,lesson,seed,preDecimal=false)=>{
+ D.mathScope=state=>{
+  const scope=[1,0,0,0,0,0,0,0];
+  for(const [k,r] of Object.entries(state.records)){
+   const m=/^m2-([1-8])\.([1-9]|10)$/.exec(k);
+   if(m&&r.best>0)scope[+m[1]-1]=Math.max(scope[+m[1]-1],+m[2]);
+  }
+  return scope;
+ };
+ D.dailySet=(grade,lesson,seed,preDecimal=false,scope=[1,0,0,0,0,0,0,0])=>{
   const book=lesson+grade,math=lesson==='m',R=D.Rng((seed^(math?1834821:58111919))>>>0);
+  if(book==='m2'&&scope){
+   const pool=R.shuffle(scope.map((limit,i)=>({limit,id:'m2-'+(i+1)})).filter(o=>o.limit>0));
+   const skills=R.shuffle([0,2,3,5,7]);
+   return skills.map((skill,i)=>{
+    const {id,limit}=pool[i%pool.length],stage=R.r(1,limit);
+    const q=D.makeStage(id,stage,R.r(1,2147483647)).find(v=>v.skill===skill);
+    return {...q,source:id,sourceStage:stage};
+   });
+  }
   const chapters=R.shuffle(D.books[book].map((_,i)=>book+'-'+(i+1)).filter(ch=>!preDecimal||ch!=='m5-5')).slice(0,5);
   const types=R.shuffle([0,2,3,5,7]);
   return chapters.map((id,i)=>{
     const sub=R.r(1,2147483647);
-    const q=math?D.makeStage(id,[1,2,3,4,5][i],sub).find(v=>v.skill===types[i]):D.round(id,sub)[R.r(0,5)];
+    const q=math?D.makeStage(id,[1,2,3,4,5][i],sub,new Set(),false).find(v=>v.skill===types[i]):D.round(id,sub)[R.r(0,5)];
     return {...q,source:id};
   });
  };
- D.questions=(k,r,grade)=>D.practice(k)?D.dailySet(grade,k[1],r.seed,r.preDecimal):k.includes('.')?D.stage(k.split('.')[0],+k.split('.')[1],r):D.round(k,r.seed);
+ D.questions=(k,r,grade)=>{
+  if(D.practice(k)){
+   const archived=r.done&&grade==='2'&&k==='dm'&&!r.scope;
+   const set=D.dailySet(grade,k[1],r.seed,r.preDecimal,archived?null:r.scope);
+   if(r.retain&&k==='dm'&&grade==='2'){
+    const original=D.dailySet(grade,'m',r.seed,false,null);
+    return set.map((q,i)=>r.retain&(1<<i)?original[i]:q);
+   }
+   return set;
+  }
+  return k.includes('.')?D.stage(k.split('.')[0],+k.split('.')[1],r):D.round(k,r.seed);
+ };
  D.validRecord=(k,v,grade)=>{
   const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295,pr=D.practice(k),path=/^m[25]-[1-8]\.([1-9]|10)$/.test(k);
   if(!pr&&(!path&&!/^[ms][25]-[1-9]\d?$/.test(k)||k[1]!==grade||!D.books[k.slice(0,2)]?.[Number(k.slice(3).split('.')[0])-1]))return false;
@@ -818,8 +970,11 @@ D.stage=(ch,i,r)=>r.avoid?D.makeStage(ch,i,r.seed,new Set(r.avoid)):D.bank(ch,r.
   if(!v||!uint(v.seed)||!Array.isArray(v.answers)||v.answers.length!==n||!v.answers.every(x=>x===null||typeof x==='string'&&x.length>0&&x.length<180))return false;
   if(!Number.isInteger(v.pos)||v.pos<0||v.pos>=n||!Number.isInteger(v.best)||v.best< -1||v.best>n||typeof v.done!=='boolean'||!Number.isSafeInteger(v.at)||v.at<1)return false;
   if(v.done&&(v.answers.includes(null)||v.best<0)||!uint(v.coins??0)||v.topAt!=null&&!Number.isSafeInteger(v.topAt))return false;
+  if('course' in v&&(!path||grade!=='2'||v.course!==2))return false;
+  if('scope' in v&&(k!=='dm'||grade!=='2'||!Array.isArray(v.scope)||v.scope.length!==8||v.scope[0]<1||!v.scope.every(n=>uint(n)&&n<=10)))return false;
+  if('retain' in v&&(!v.scope||!uint(v.retain)||v.retain>=32))return false;
   if('preDecimal' in v&&(k!=='dm'||grade!=='5'||v.preDecimal!==true))return false;
-  if(Object.keys(v).some(z=>!['preDecimal','seed','answers','done','pos','at','best','topAt','coins','base','avoid','lap','passed'].includes(z)))return false;
+  if(Object.keys(v).some(z=>!['scope','retain','course','preDecimal','seed','answers','done','pos','at','best','topAt','coins','base','avoid','lap','passed'].includes(z)))return false;
   if(!path)return ['avoid','lap','base','passed'].every(x=>!(x in v));
   return uint(v.base)&&uint(v.lap)&&v.lap>0&&(v.passed===undefined||typeof v.passed==='boolean')&&(v.avoid===undefined||Array.isArray(v.avoid)&&v.avoid.length<=100&&v.avoid.every(uint));
  };
@@ -850,64 +1005,125 @@ D.stage=(ch,i,r)=>r.avoid?D.makeStage(ch,i,r.seed,new Set(r.avoid)):D.bank(ch,r.
   {label:'جذب ستاره از مسیر کناری',reach:72},
   {label:'۲ امتیاز بیشتر برای هر ستاره',extra:2}
  ];
+ // A single invitation belongs to the account, not to the result screen or the outfit.
+ const official=k=>/^(m[25]-[1-8]\.([1-9]|10)|s[25]-([1-9]|1[0-4]))$/.test(k);
+ function bind(state){
+  if(state.wave)return state.wave;
+  const w=state.wave={key:'',left:0,used:{},run:null};
+  // Keep the most recent earned invitation on upgrade, without banking the whole archive.
+  for(const [key,r] of Object.entries(state.records).sort((a,b)=>a[1].at-b[1].at)){
+   if(!official(key)||r.best<1)continue;
+   w.used[key]=key[0]==='m'?r.lap||1:r.seed;
+   if(r.done)Object.assign(w,{key,seed:r.seed,left:2});
+  }
+  return w;
+ }
+ function grant(state,key,r,score){
+  if(!official(key)||!r.done||score<1||key[1]!==state.grade)return false;
+  const w=bind(state),math=key[0]==='m',previous=w.used[key];
+  if(!math&&w.priorScience?.[key]===r.seed)return false;
+  if(previous!==undefined){
+   if(math){
+    // A real second trip starts at the first stop after the entire route was earned.
+    const ch=key.split('.')[0];
+    if(!key.endsWith('.1')||r.lap<=previous||!Array.from({length:10},(_,i)=>w.used[ch+'.'+(i+1)]).every(x=>x===previous))return false;
+   }else{
+    const keys=D.books['s'+state.grade].map((_,i)=>'s'+state.grade+'-'+(i+1));
+    if(w.key===key||r.seed===previous||!keys.every(k=>w.used[k]!==undefined))return false;
+    w.priorScience=Object.fromEntries(keys.map(k=>[k,w.used[k]]));
+    for(const k of keys)delete w.used[k];
+   }
+  }
+  if(math){
+   const [ch,n]=key.split('.');
+   if(+n>1&&w.used[ch+'.1']!==undefined&&w.used[ch+'.1']>r.lap)return false;
+   if(+n>1&&r.lap>1&&w.used[ch+'.'+(+n-1)]!==r.lap)return false;
+   if(+n===1&&previous!==undefined)for(let i=2;i<=10;i++)delete w.used[ch+'.'+i];
+  }
+  w.used[key]=math?r.lap:r.seed;
+  Object.assign(w,{key,seed:r.seed,left:2,run:null,nonce:null,won:false});
+  return true;
+ }
+ function allowed(state,key){
+  const w=state.wave;
+  return !!(w&&w.left>0&&w.key===key&&official(key)&&state.records[key]?.done&&key[1]===state.grade);
+ }
+ function begin(state,key,hero,hat,id,nonce){
+  if(!allowed(state,key)||state.prefs.hero!==hero||state.prefs.hat!==hat||
+    !D.canPick(state,state.grade,hero)||!D.owns(state,hero,hat))return null;
+  const w=state.wave;
+  // Charge before play. Closing the tab or leaving the race cannot restore a try.
+  w.left--;
+  w.nonce??=nonce;
+  w.run={id,hero,hat};
+  return w;
+ }
+ const sector=s=>Math.min(3,Math.floor(4*s.step/s.end));
+ const speed=(s,t=s.step)=>1+s.ramp*t/s.end;
+ const distance=(s,t=s.step)=>t*(1+.5*s.ramp*t/s.end);
  function make(grade,hero,hat,seed,nonce){
   const easy=grade==='2',pilot=pilots[hero],item=gear[hat];
   const sum=k=>(pilot[k]||0)+(item[k]||0);
   const R=D.Rng((seed^Math.imul(nonce,2654435761))>>>0);
-  const rows=[],n=easy?24:31;
-  let t=easy?164:145,lane=0;
-  for(let j=0;j<n;j++){
-   // Each row has a guaranteed safe path, at most one lane from the previous star.
-   if(j>0&&(j===1||R.r(0,4)!==0))lane=lane===0?R.pick([-1,1]):0;
-   const sides=R.shuffle([-1,0,1].filter(x=>x!==lane));
-   const danger=j<2?[]:sides.slice(0,!easy&&j>11&&R.r(0,4)===1?2:1);
-   const pulse=!!((pilot.pulse&&!((j+1)%pilot.pulse))||(item.pulse&&!((j+1)%item.pulse)));
-   rows.push({t,lane,danger,pulse,bonus:(j+1)%6===0});
-   t+=(easy?84:70)-Math.floor((easy?22:24)*j/n)+R.r(-3,3);
-  }
-  return {grade,hero,hat,seed,nonce,rows,end:rows[n-1].t+82,step:0,next:0,x:0,to:0,
+  const s={grade,hero,hat,seed,nonce,rows:[],end:(easy?108:120)*Hz,ramp:easy?1.35:1.75,step:0,next:0,x:0,to:0,
    shield:sum('shield'),reach:Math.min(240,(easy?69:60)+sum('reach')),points:10+sum('extra'),
-   comboAt:5-sum('combo'),hits:0,stars:0,chain:0,score:0,trace:[],fx:null};
+   comboAt:5-sum('combo'),hits:0,stars:0,chain:0,peak:0,score:0,trace:[],fx:null,crashed:false};
+  let t=easy?165:142,lane=0;
+  for(let j=0;t<s.end-78;j++){
+   const prev=lane,zone=Math.floor(t*4/s.end);
+   // Every obstacle row leaves a continuous route through the stars. No double jumps.
+   const turn=j===2||j>2&&R.r(0,99)<(easy?58:65)+zone*8;
+   if(turn)lane=lane===0?R.pick([-1,1]):0;
+   const sides=R.shuffle([-1,0,1].filter(x=>x!==lane));
+   const tight=zone>0&&R.r(0,99)<zone*(easy?20:26);
+   if(turn&&(j===2||R.r(0,99)<55+zone*9))sides.sort((a,b)=>Number(b===prev)-Number(a===prev));
+   const danger=j<2?[]:sides.slice(0,tight?2:1);
+   const pulse=!!((pilot.pulse&&!((j+1)%pilot.pulse))||(item.pulse&&!((j+1)%item.pulse)));
+   const bonus=(j+1)%6===0;
+   s.rows.push({t,lane,danger,pulse,bonus,zone,gate:tight&&zone>=2,dist:distance(s,t)});
+   const spacing=(easy?84:74)+R.r(-4,4)-(zone>=2&&j%9<3?5:0);
+   t+=Math.max(easy?32:24,Math.round(spacing/speed(s,t)));
+  }
+  return s;
  }
+ function ended(s){return s.crashed||s.step>=s.end}
  function steer(s,lane){
-  if(!Number.isInteger(lane)||Math.abs(lane)>1||s.to===lane||s.step>=s.end||s.trace.length>=460)return false;
+  if(!Number.isInteger(lane)||Math.abs(lane)>1||s.to===lane||ended(s)||s.trace.length>=1800)return false;
   const last=s.trace[s.trace.length-1];
-  if(last&&s.step-last[0]<4)return false;
+  if(last&&s.step-last[0]<3)return false;
   s.to=lane;
   s.trace.push([s.step,lane]);
   return true;
  }
  function tick(s){
-  if(s.step>=s.end)return;
-  s.step++;
-  s.x+=clamp(s.to*unit-s.x,-12,12);
+  if(ended(s))return;
+  s.step++;s.x+=clamp(s.to*unit-s.x,-12,12);
   const row=s.rows[s.next];
   if(!row||row.t!==s.step)return;
   s.next++;
   const before=s.score;
   let kind;
-  if(row.danger.some(l=>Math.abs(s.x-l*unit)<(s.grade==='2'?42:48))){
+  if(row.danger.some(l=>Math.abs(s.x-l*unit)<=(s.grade==='2'?48:54))){
    if(s.shield){s.shield--;kind='block'}
-   else{s.score=Math.max(0,s.score-5);s.hits++;s.chain=0;kind='hit'}
+   else{s.crashed=true;s.hits=1;kind='hit'}
+   s.chain=0;
   }else if(row.pulse||Math.abs(s.x-row.lane*unit)<=s.reach){
-   s.stars++;s.chain++;
+   s.stars++;s.chain++;s.peak=Math.max(s.peak,s.chain);
    s.score+=(s.points+(row.bonus?5:0))*(s.chain>=s.comboAt?2:1);
    kind='star';
   }else{s.chain=0;kind='miss'}
-  s.fx={kind,at:s.step,value:s.score-before,lane:row.lane};
+  s.fx={kind,at:s.step,value:s.score-before,lane:row.lane,rare:row.bonus};
   return s.fx;
  }
  function replay(state,run){
-  if(!run||typeof run!=='object'||!state.prefs)return null;
-  const {key,seed,nonce,hero,hat,trace}=run;
-  if(typeof key!=='string'||!Object.prototype.hasOwnProperty.call(state.records,key))return null;
-  const row=state.records[key];
-  if(!row?.done||row.seed!==seed||(!D.practice(key)&&key[1]!==state.grade))return null;
-  if(!Number.isInteger(nonce)||nonce<0||nonce>4294967295||!Array.isArray(trace)||trace.length>460)return null;
-  if(state.prefs.hero!==hero||state.prefs.hat!==hat||!D.canPick(state,state.grade,hero)||!D.owns(state,hero,hat))return null;
+  const w=state.wave;
+  if(!run||typeof run!=='object'||!state.prefs||!w?.run)return null;
+  const {key,seed,nonce,hero,hat,trace,id}=run;
+  if(id!==w.run.id||key!==w.key||nonce!==w.nonce||seed!==w.seed||
+    hero!==w.run.hero||hat!==w.run.hat||!Array.isArray(trace)||trace.length>1800)return null;
   const s=make(state.grade,hero,hat,seed,nonce);
   let i=0;
-  while(s.step<s.end){
+  while(!ended(s)){
    if(i<trace.length){
     const pair=trace[i];
     if(!Array.isArray(pair)||pair.length!==2||!Number.isInteger(pair[0])||pair[0]<s.step||pair[0]>=s.end)return null;
@@ -917,13 +1133,20 @@ D.stage=(ch,i,r)=>r.avoid?D.makeStage(ch,i,r.seed,new Set(r.avoid)):D.bank(ch,r.
   }
   return i===trace.length?s:null;
  }
+ function finish(state,s){
+  if(!ended(s)||!state.wave?.run)return false;
+  state.wave.run=null;
+  state.wave.won=!s.crashed;
+  if(!s.crashed)state.wave.left=0;
+  return remember(state,s);
+ }
  function remember(state,s){
   if(!state.surf)state.surf={};
   if(state.surf[s.hero]&&state.surf[s.hero].score>=s.score)return false;
-  state.surf[s.hero]={score:s.score,stars:s.stars,hat:s.hat};
+  state.surf[s.hero]={score:s.score,stars:s.stars,hat:s.hat,peak:s.peak,won:!s.crashed};
   return true;
  }
- D.Surf={Hz,unit,pilots,gear,make,steer,tick,replay,remember};
+ D.Surf={Hz,unit,pilots,gear,make,steer,tick,replay,remember,sector,speed,distance,ended,bind,grant,allowed,begin,finish};
 })(Dana);
 
 export default Dana;

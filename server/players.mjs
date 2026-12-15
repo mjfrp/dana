@@ -40,6 +40,11 @@ function applyRecord(state,grade,k,row,now){
  if(daily&&row.seed!==state.seed)return false;
  if(prev&&daily&&prev.answers.some((a,i)=>a!==null&&row.answers[i]!==a))return false;
  if(prev&&!daily&&!same&&!prev.done)return false;
+ if(!prev&&k==='dm'&&grade==='2'){
+  const limits=D.mathScope(state);
+  if(row.retain!==undefined||!row.scope||row.scope.some((n,i)=>n>limits[i]))return false;
+ }
+ if(same&&(prev.course!==row.course||prev.retain!==row.retain||JSON.stringify(prev.scope)!==JSON.stringify(row.scope)))return false;
  if(same&&(prev.preDecimal!==row.preDecimal||prev.base!==row.base||prev.lap!==row.lap||JSON.stringify(prev.avoid)!==JSON.stringify(row.avoid)))return false;
  if(k.includes('.')){
   const [ch,s]=k.split('.');
@@ -56,6 +61,7 @@ function applyRecord(state,grade,k,row,now){
  if(row.best>=0)row.topAt=prev.topAt||prev.at;
  if(row.done&&score>row.best){row.best=score;row.topAt=now}
  if(k.includes('.'))row.passed=!!(row.done||same&&prev.passed||prev?.done&&prev.lap===row.lap);
+ D.Surf.grant(state,k,row,score);
  row.at=now;state.records[k]=row;
  return true;
 }
@@ -127,6 +133,14 @@ export async function players(request,env){
  const s=await active(db,p,now,date);
  if(!s)return fail('conflict',409);
  if(action==='current')return json(profile(p,s));
+ if(action==='wave'){
+  if(input.account!==p.id||input.grade!==p.grade)return fail('expired',401);
+  if(input.version!==p.revision)return fail('conflict',409);
+  const wave=D.Surf.begin(s,input.key,input.hero,input.hat,rnd(16),newSeed());
+  if(!wave)return fail('locked',422);
+  if(!await commit(db,p,s,now))return fail('conflict',409);
+  return json({version:p.revision,wave});
+ }
  if(action==='buy'){
   const {account,grade,hero,item,version}=input;
   if(account!==p.id||grade!==p.grade)return fail('expired',401);
@@ -160,7 +174,7 @@ export async function players(request,env){
   if(D.practice(input.surf.key)&&input.date!==date)return fail('conflict',409);
   const flight=D.Surf.replay(s,input.surf);
   if(!flight)return fail('wrongRecord',422);
-  D.Surf.remember(s,flight);
+  D.Surf.finish(s,flight);
  }
  if(!await commit(db,p,s,now))return fail('conflict',409);
  return json({version:p.revision,coins:D.balance(s,p.grade),date:s.date});

@@ -73,17 +73,22 @@ try{
   b.click('buddy:1');assert.equal(b.see().player.state.prefs.hat,2);b.click('dress:2');b.click('closetBack');
   b.click('daily');b.click('practice:m');for(let i=0;i<5;i++)b.solve();assert.equal(b.see().page,'result');
   b.click('daily');b.click('practice:m');assert.equal(b.see().page,'result');assert.equal(b.see().cash(),6);
+  assert(!b.node.innerHTML.includes('data-act="surf"')); // Daily practice cannot mint a ride.
+  b.click('home');b.click('open:m5-1');b.click('step:1');
   assert(b.node.innerHTML.includes('موج‌سواری با پیکو'));
   const api=b.ui.Dana,actual=api.mountSurf;
   let tour;
-  api.mountSurf=({state,onDone,onBack})=>{tour={state,onDone,onBack};return {dispose(){}}};
+  api.mountSurf=({state,onDone,onBack,onStart})=>{tour={state,onDone,onBack,onStart};return {dispose(){}}};
   b.click('surf');assert.equal(tour.state.hero,1);assert.equal(tour.state.hat,2);
   assert(b.node.innerHTML.includes('art/pico.svg'));assert(b.node.innerHTML.includes('class="hat"'));
-  while(tour.state.step<tour.state.end)api.Surf.tick(tour.state);
+  assert.equal(b.see().player.state.wave.left,2);
+  assert(await tour.onStart());assert.equal(b.see().player.state.wave.left,1);
+  while(!api.Surf.ended(tour.state))api.Surf.tick(tour.state);
+  assert(tour.state.crashed);
   assert(tour.onDone());tour.onBack();assert.equal(b.see().page,'result');assert.equal(b.see().cash(),6);
   api.mountSurf=actual;
   b.click('home');await b.flush();await b.logout();
-  await a.enter();assert.equal(a.see().player.state.surf[1].score,tour.state.score);assert.equal(a.see().cash(),6);assert.equal(a.see().player.state.prefs.hero,1);
+  await a.enter();assert.equal(a.see().player.state.wave.left,1);assert.equal(a.see().player.state.surf[1].score,tour.state.score);assert.equal(a.see().cash(),6);assert.equal(a.see().player.state.prefs.hero,1);
   assert.equal(a.see().player.state.prefs.hat,2);assert.equal(a.see().recs.dm.done,true);
   await a.logout();
   await b.enter(false,'2');assert.equal(b.see().cash(),1);

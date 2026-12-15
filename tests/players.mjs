@@ -23,7 +23,7 @@ const save=async(p,records,prefs,code=200)=>{
 };
 const base=(seed,n=5)=>({seed,answers:Array(n).fill(null),pos:0,coins:0,best:-1,done:false,at:Date.now()});
 const full=(k,grade,seed,extras={})=>{
- let row={...base(seed),...extras};
+ let row={...base(seed),...(k==='dm'&&grade==='2'?{scope:[1,0,0,0,0,0,0,0]}:{}),...extras};
  const answers=D.questions(k,row,grade).map(q=>String(q.a));
  return {...row,done:true,pos:answers.length-1,answers,best:answers.length,coins:answers.length};
 };
@@ -66,6 +66,7 @@ try{
  assert.equal(D.questions('m2-1.1',a.state.records['m2-1.1'],'2')[1].text,questions[1].text);
  const seed=a.state.seed;
  let dm=full('dm','2',seed),ds=full('ds','2',seed);
+ await save(a,{dm:{...dm,scope:[1,10,10,10,10,10,10,10]}},null,422);
  dm.coins=999;
  assert.equal((await save(a,{dm})).coins,6);
  assert.equal((await save(a,{dm})).coins,6);
@@ -89,17 +90,46 @@ try{
    assert.equal(D.totalCoins(fresh.state),0);assert.equal(fresh.state.prefs.hero,0);
    assert.equal(Object.keys(fresh.state.records).length,0);
  }
- const rideProof={key:'dm',seed,hero:1,hat:2,nonce:17,trace:[],score:999999};
+ const begin=(key,code=200,extra={})=>call('wave',{account:a.id,grade:'2',version:a.version,key,hero:1,hat:2,...extra},a.token,code);
+ await begin('dm',422);await begin('ds',422);await begin('s2-1',422);
+ await begin('m2-1.1',422);
+ const key='s2-1',row=full(key,'2',102);
+ await save(a,{[key]:row});
+ const v=a.version;
+ await begin(key,422,{hat:7});
+ await begin(key,401,{grade:'5'});
+ const runOne=await begin(key);a.version=runOne.version;
+ assert.equal(runOne.wave.left,1);
+ await begin(key,409,{version:v});
+ const proof=w=>({key,seed:row.seed,hero:1,hat:2,id:w.run.id,nonce:w.nonce,trace:[],score:999999});
+ const rideProof=proof(runOne.wave);
  const submitRide=(surf,code=200)=>call('save',{version:a.version,date:a.state.date,records:{},surf},a.token,code);
- await submitRide({...rideProof,hat:8},422);
- await submitRide({...rideProof,hero:5},422);
- await submitRide({...rideProof,key:'m2-1.1',seed:38},422);
- await submitRide({...rideProof,seed:seed+1},422);
- await submitRide({...rideProof,trace:[[0,2]]},422);
+ const active=await call('current',{},a.token);
+ const flight=D.Surf.replay(active.state,rideProof);
+ assert(flight.crashed);
+ for(const bad of [{hat:8},{hero:5},{key:'dm'},{key:'m2-1.1',seed:38},{seed:103},{nonce:runOne.wave.nonce+1},{trace:[[0,2]]},{id:'invalid'}]){
+  await submitRide({...rideProof,...bad},422);
+ }
  const scored=await submitRide(rideProof);
- a.version=scored.version;assert.equal(scored.coins,1);
+ a.version=scored.version;assert.equal(scored.coins,7);
+ await submitRide(rideProof,422);
+ await save(a,{[key]:row}); // Visiting or re-saving a result must not refill the pass.
+ await save(a,{[key]:full(key,'2',225)});
+ assert.equal((await call('current',{},a.token)).state.wave.left,1);
+ const second=await begin(key);a.version=second.version;
+ assert.equal(second.wave.left,0);assert.equal(second.wave.nonce,runOne.wave.nonce);
+ await submitRide(rideProof,422);await begin(key,422);
+ const retry=await submitRide(proof(second.wave));a.version=retry.version;
+ await begin(key,422);await begin('ds',422);await begin('dm',422);
+ await save(a,{'s2-2':full('s2-2','2',382)});
+ await begin(key,422);
+ const earned=await begin('s2-2');a.version=earned.version;
+ assert.equal(earned.wave.left,1);
+ const lost=await begin('s2-2');a.version=lost.version; // Abandonment consumes the started try.
+ await begin('s2-2',422);
  const reader=await call('login',two);
- assert.equal(reader.state.surf[1].score,D.Surf.replay(reader.state,rideProof).score);
+ assert.equal(reader.state.wave.left,0);
+ assert.equal(reader.state.surf[1].score,flight.score);
  assert(reader.state.surf[1].score<999999);assert.equal(reader.state.surf[1].hat,2);
  assert.equal((await call('current',{},b.token)).state.surf,undefined);
  assert.equal(reader.state.records.dm.coins,5);
@@ -110,7 +140,7 @@ try{
  const stale={...reader.state,date:'2000-01-01'};
  env.sqlite.prepare('UPDATE players SET payload=? WHERE id=?').run(JSON.stringify(stale),reader.id);
  const next=await call('current',{},a.token);
- assert.deepEqual(next.state.surf,reader.state.surf);assert.equal(next.state.prior,10);assert(D.canPick(next.state,'2',4));assert.equal(D.totalCoins(next.state),11);assert.equal(next.state.records.dm,undefined);
+ assert.deepEqual(next.state.surf,reader.state.surf);assert.equal(next.state.prior,10);assert(D.canPick(next.state,'2',4));assert.equal(D.totalCoins(next.state),29);assert.equal(next.state.records.dm,undefined);
  assert.equal((await call('current',{},a.token)).state.prior,10);
  assert.equal(D.dayKey(Date.parse('2026-03-01T20:29:59Z')),'2026-03-01');
  assert.equal(D.dayKey(Date.parse('2026-03-01T20:30:00Z')),'2026-03-02');
@@ -128,7 +158,7 @@ try{
   assert.deepEqual(D.wallet(x.state,grade),{math:0,science:0,practice:6,mathToday:3,scienceToday:3,total:6});
   assert.equal((await save(p,{dm,ds})).coins,10);assert.equal((await save(p,{dm,ds})).coins,10);
  }
- assert.equal(D.totalCoins((await call('current',{},a.token)).state),11);
+ assert.equal(D.totalCoins((await call('current',{},a.token)).state),29);
  const first=full('s2-2','2',54);
  env.sqlite.exec('CREATE TABLE progress(chapter TEXT PRIMARY KEY, payload TEXT NOT NULL)');
  for(const [k,v] of [['s2-2',first],['s5-1',wrong]])env.sqlite.prepare('INSERT INTO progress VALUES(?,?)').run(k,JSON.stringify(v));
@@ -140,14 +170,14 @@ try{
  assert.equal(D.totalCoins(defaultUser.state),0);
  const oldKey=env.familyKey;env.sqlite.close();env=openFamily(directory);
  assert.equal(env.familyKey,oldKey);
- const restored=await call('login',two);assert.equal(D.totalCoins(restored.state),11);
- assert.equal(D.balance(restored.state),1);assert.equal(restored.state.prefs.hero,1);assert.equal(restored.state.prefs.hat,2);
+ const restored=await call('login',two);assert.equal(D.totalCoins(restored.state),29);
+ assert.equal(D.balance(restored.state),19);assert.equal(restored.state.prefs.hero,1);assert.equal(restored.state.prefs.hat,2);
  const stored=env.sqlite.prepare('SELECT verifier FROM players WHERE id=?').get(a.id);
  assert.ok(!stored.verifier.includes(two.password));
  assert.equal(env.sqlite.prepare('SELECT count(*) n FROM tickets WHERE digest=?').get(restored.token).n,0);
  for(const grade of ['2','5'])for(const subject of ['m','s'])for(let n=0;n<250;n++){
   const seed=Math.imul(n,198538823)>>>0,items=D.dailySet(grade,subject,seed);
-  assert.equal(new Set(items.map(x=>x.source)).size,5);
+  assert.equal(new Set(items.map(x=>x.source)).size,grade==='2'&&subject==='m'?1:5);
   for(const q of items){assert(q.source.startsWith(subject+grade));assert(q.text&&q.why);assert(D.isRight(q,q.a));assert(String(q.a).length<180)}
  }
  console.log('Passed: both exclusive companions at 3+3, independent wallets, isolation by grade, name and owner, login, resume, saved coins, unlocks, expiry on logout, daily cap, midnight, migration, persistence and 5000 mixed questions.');

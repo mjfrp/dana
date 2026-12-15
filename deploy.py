@@ -270,7 +270,7 @@ def apply(domain, prev):
         time.sleep(4)
     else:
         raise RuntimeError('HTTPS verification timed out. Check DNS, inbound TCP ports 80 and 443, and Caddy logs. The service is running. Fix the issue and run the installer again.')
-    print('\nDana Island v4.1 is ready.\nGame URL: https://'+domain,flush=True)
+    print('\nDana Island v4.2 is ready.\nGame URL: https://'+domain,flush=True)
     if sys.stdout.isatty():
         print('Private family registration code (keep it safe)',flush=True)
         run(*DC,'exec','-T','dana','cat','/data/family.key',cwd=APP)

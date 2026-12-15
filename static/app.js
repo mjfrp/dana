@@ -61,9 +61,9 @@ function tune(kind){
  try{
   ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
   if(ctx.state==='suspended')ctx.resume();
-  const notes=({star:[932],yes:[523,659,784],no:[330,294],step:[587],win:[523,659,784,1046,1318],select:[690]})[kind]||[587];
+  const notes=({star:[932],gem:[784,1175,1568],shield:[587,349],crash:[440,330,247,165],zone:[523,784,1046,1318],beat:[147],yes:[523,659,784],no:[330,294],step:[587],win:[523,659,784,1046,1318],select:[690]})[kind]||[587];
   notes.forEach((v,i)=>{const a=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.088;
-   a.type='sine';a.frequency.value=v;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.065,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+.21);a.connect(g).connect(ctx.destination);a.start(t);a.stop(t+.23)});
+   a.type='sine';a.frequency.value=v;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(kind==='beat'?.028:.065,t+.018);g.gain.exponentialRampToValueAtTime(.0001,t+.21);a.connect(g).connect(ctx.destination);a.start(t);a.stop(t+.23)});
  }catch{}
 }
 function rain(n=36){
@@ -186,7 +186,7 @@ function logline(){
  return '<div class="syncLine"><span id="cloudStatus">'+labelState+'</span>'+btn('sync','به‌روزرسانی','quiet')+'</div>';
 }
 function everyday(){
- return '<main class="wrap daily"><div class="backline">'+btn('home',icon('home',18)+'خانه','soft')+'<b>کلاس '+grades[grade()]+'</b>'+purse()+'</div><div class="dailyIntro">'+fox('model')+'<div><h1>تمرین روزانه</h1><p>۵ سؤال ریاضی و ۵ سؤال علوم از فصل‌های مختلف</p><div class="daycoins">'+D.coin+fa(todayCoins())+' از ۱۰ سکهٔ امروز</div></div></div><section class="lessonChoice">'+['m','s'].map(s=>{
+ return '<main class="wrap daily"><div class="backline">'+btn('home',icon('home',18)+'خانه','soft')+'<b>کلاس '+grades[grade()]+'</b>'+purse()+'</div><div class="dailyIntro">'+fox('model')+'<div><h1>تمرین روزانه</h1><p>۵ سؤال ریاضی و ۵ سؤال علوم'+(grade()==='2'?' · ریاضی از چیزهایی که یاد گرفتی':' از فصل‌های مختلف')+'</p><div class="daycoins">'+D.coin+fa(todayCoins())+' از ۱۰ سکهٔ امروز</div></div></div><section class="lessonChoice">'+['m','s'].map(s=>{
  const t=dailyId(s),r=recs[t],a=taken(r);
  return btn('practice:'+s,sprite(s==='s'?'flask':'abacus','sticker')+'<strong>'+subjects[s]+'</strong><span>'+fa(a)+' از ۵ سؤال</span><em>'+(r?.done?'دیدن نتیجه':r?'ادامهٔ تمرین':'شروع تمرین')+'</em>','dayRound '+(s==='s'?'sci':''));
  }).join('')+'</section>'+mission()+'<p class="collection-note">هر سؤال یک بار جایزه داره. تمرین‌ها نیمه‌شب به وقت ایران عوض می‌شن. امتیازِ فصل‌هات هم سر جاش می‌مونه.</p>'+logline()+'</main>';
@@ -201,7 +201,7 @@ async function startPractice(s){
   if(!session||player.state.date!==D.dayKey()){toast('ساعت دستگاه و اتصال رو بررسی کن.');return}
  }
  id=dailyId(s);current='';selected='';focusRow=-1;mode='normal';
- if(!recs[id]){recs[id]={...(id==='dm'&&grade()==='5'&&D.beforeDecimals(player.state)?{preDecimal:true}:{}),seed:player.state.seed,pos:0,coins:0,best:-1,done:false,answers:Array(5).fill(null),at:Date.now()};save(id)}
+ if(!recs[id]){recs[id]={...(id==='dm'&&grade()==='2'?{scope:D.mathScope(player.state)}:{}),...(id==='dm'&&grade()==='5'&&D.beforeDecimals(player.state)?{preDecimal:true}:{}),seed:player.state.seed,pos:0,coins:0,best:-1,done:false,answers:Array(5).fill(null),at:Date.now()};save(id)}
  set=questions(id,recs[id]);page=recs[id].done?'result':'play';tune('step');paint();
 }
 function dayResult(){
@@ -224,7 +224,7 @@ function home(){
  const list=ids(),k=target(),count=list.filter(done).length,idx=+k.slice(3),ongoing=inProgress(k);
  const intro=ongoing?'ادامهٔ '+term()+' '+fa(idx):done(k)?'تمرین دوباره':term()+' '+fa(idx);
  return header()+'<main class="wrap home"><section class="banner '+(subject()==='s'?'sci':'')+'">'+(grade()==='5'?D.observatory(fox('reader')):'<div class="sky"><img src="./art/island.svg" class="isle" alt="">'+fox('reader')+'<i class="tw a1">✦</i><i class="tw a2">✦</i><i class="tw a3">✧</i></div><img class="flight" alt="" src="./art/flight.svg">')+'<div class="hello"><div class="pre">'+icon('book',19)+title()+'<i></i>'+intro+'</div><h1>'+item(k)[0]+'</h1>'+btn(active(k)?'resume:'+active(k):'open:'+k,icon('play',18)+(ongoing?'ادامهٔ بازی':done(k)?'دوباره بازی کن':'شروع بازی'),'cta')+'</div></section>'+
- dock()+'<div class="subline"><div class="subjects" role="group" aria-label="انتخاب کتاب">'+['m','s'].map(s=>btn('subject:'+s,sprite(s==='m'?'abacus':'flask')+subjects[s],subject()===s?'chosen':'','aria-pressed="'+(subject()===s)+'"')).join('')+'</div>'+
+ dock()+(maySurf(player.state.wave?.key)?'<div class="wave-return">'+btn('resume:'+player.state.wave.key,icon('play',18)+(player.state.wave.left===1?'آخرین فرصت موج‌سواری':'موج‌سواری آماده‌ست')+' · '+item(player.state.wave.key)[0],'soft')+'</div>':'')+'<div class="subline"><div class="subjects" role="group" aria-label="انتخاب کتاب">'+['m','s'].map(s=>btn('subject:'+s,sprite(s==='m'?'abacus':'flask')+subjects[s],subject()===s?'chosen':'','aria-pressed="'+(subject()===s)+'"')).join('')+'</div>'+
  '<div class="meter"><div><b>'+fa(count)+' از '+fa(list.length)+' '+term()+'</b><span>تمام شده</span></div><div class="track"><i style="width:'+(count/list.length*100)+'%"></i></div></div></div>'+
  '<section class="chapters" aria-label="انتخاب '+term()+'">'+list.map(card).join('')+'</section><footer>'+btn('album',icon('cup',20)+'کارنامه و گواهی‌ها','quiet')+btn('motion',motion?'حرکت‌ها روشن':'حرکت‌ها خاموش','quiet','aria-pressed="'+motion+'"')+'</footer>'+logline()+'</main>';
 }
@@ -253,6 +253,7 @@ function launch(k,again=false,newTrip=false,legacy=false){
   let r={seed,answers:Array(i?10:6).fill(null),pos:0,done:false,best:prev?.best??-1,at:Date.now(),coins:prev?.coins||0};
   if(prev&&prev.best>=0)r.topAt=prev.topAt||prev.at;
   if(i){
+   if(grade()==='2')r.course=2;
    r.base=recs[ch+'.1']?.base??prev?.base??seed;
    r.lap=lap(ch)+(newTrip?1:0);
    if(!newTrip&&cleared(k))r.passed=true;
@@ -261,7 +262,7 @@ function launch(k,again=false,newTrip=false,legacy=false){
     const original=D.bank(ch,r.base);
     r.avoid=parts(ch).flatMap((t,n)=>{
       const other=recs[t];
-      return (other?.avoid?questions(t,other):other&&other.seed!==r.base?questions(t,other):original[n]).map(D.code);
+      return (other?.avoid?questions(t,other):other&&(other.seed!==r.base||other.course!==r.course)?questions(t,other):original[n]).map(D.code);
     });
    }
   }
@@ -328,36 +329,72 @@ function backBar(label){
 }
 let memory=null;
 let surf=null,ride=null;
+const maySurf=k=>D.Surf.allowed(player.state,k);
 function surfTicket(){
- const h=pref().hero;
- return D.surfTicket(grade(),h,costume(),friendName(h),player.state.surf?.[h]);
+ const h=pref().hero,w=player.state.wave;
+ if(!maySurf(id)){
+  const guide=isDaily()?'تمرین امروز سکه می‌ده. برای موج‌سواری یک مرحلهٔ تازهٔ ریاضی یا علوم رو حل کن.':
+    recs[id]?.best===0&&w?.used[id]===undefined?'سؤال‌های اشتباه رو مرور کن و یک پاسخ درست بگیر تا موج‌سواری باز بشه.':
+    w?.key===id&&w.won?'به خط پایان رسیدی! برای مسابقهٔ بعدی یک مرحلهٔ تازه حل کن.':
+    w?.key===id?'هر دو فرصت رو بازی کردی. برای موج‌سواری یک مرحلهٔ تازهٔ ریاضی یا علوم رو حل کن.':
+    'برای موج‌سواری یک مرحلهٔ تازهٔ ریاضی یا علوم رو حل کن.';
+  return '<p class="wave-closed">'+icon('star',18)+guide+'</p>';
+ }
+ return D.surfTicket(grade(),h,costume(),friendName(h),player.state.surf?.[h],w.left);
 }
 function leaveSurf(){
  if(ride)ride.dispose();
  ride=null;surf=null;
 }
 function startSurf(){
- if(!recs[id]?.done||!['result','surf'].includes(page))return;
+ if(!maySurf(id)||!['result','surf'].includes(page))return;
  leaveSurf();
- surf=D.Surf.make(grade(),pref().hero,costume(),recs[id].seed,randomSeed());
+ const w=player.state.wave;
+ surf=D.Surf.make(grade(),pref().hero,costume(),w.seed,w.nonce??0);
  page='surf';fx.replaceChildren();paint();
 }
 function surfView(){
  return D.surfScreen(surf,friendName(surf.hero),surf.hat,fox('wavepilot'),btn('surfExit',icon('grid',19)+'نتیجه','surf-exit'),soundBtn());
 }
+function nextLesson(){
+ const ch=chapter(id),n=stage(id),keys=ids();
+ leaveSurf();
+ if(n){
+  const next=nextStop(ch);
+  if(next){launch(next);return}
+ }
+ const at=keys.indexOf(ch),remaining=keys.slice(at+1).concat(keys.slice(0,at)).find(k=>!done(k));
+ if(remaining){launch(isRoute(remaining)?nextStop(remaining):remaining);return}
+ if(n&&done(ch)){launch(ch+'.1',true,true);return}
+ launch(keys[(at+1)%keys.length],true);
+}
 function runSurf(){
  const s=surf,live=session,source=id;
  const resultPage=()=>{leaveSurf();page='result';paint()};
  ride=D.mountSurf({host:root,state:s,name:friendName(s.hero),old:player.state.surf?.[s.hero],
-  motion:motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches,tune,
-  onBack:resultPage,onReplay:startSurf,onShop(){
+  left:player.state.wave.left,motion:motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches,tune,
+  onBack:resultPage,onReplay:startSurf,onNext:nextLesson,onShop(){
    leaveSurf();stall='goods';trying=0;wardBack='result';page='wardrobe';paint();
   },
+  async onStart(){
+   if(live!==session||surf!==s||page!=='surf')return false;
+   try{
+    const w=await live.launchWave(source,s.hero,s.hat);
+    if(live!==session||surf!==s||page!=='surf')return false;
+    Object.assign(s,D.Surf.make(grade(),s.hero,s.hat,w.seed,w.nonce),{runId:w.run.id});
+    return true;
+   }catch(e){
+    if(live!==session||surf!==s)return false;
+    resultPage();toast(D.accountMessage(e.reason));
+    await live.sync();return false;
+   }
+  },
   onDone(){
-   if(live!==session||surf!==s||page!=='surf'||s.step!==s.end)return false;
-   const better=D.Surf.remember(player.state,s);
-   if(better)session.change(null,{key:source,seed:s.seed,nonce:s.nonce,hero:s.hero,hat:s.hat,trace:s.trace});
-   rain(22);return better;
+   if(live!==session||surf!==s||page!=='surf'||!D.Surf.ended(s)||player.state.wave.run?.id!==s.runId)return false;
+   const better=D.Surf.finish(player.state,s);
+   session.change(null,{id:s.runId,key:source,seed:s.seed,nonce:s.nonce,hero:s.hero,hat:s.hat,trace:s.trace});
+   if(!s.crashed)rain(28);
+   return better;
   }
  });
 }
@@ -456,6 +493,12 @@ function numeric(q,answered,raw,ok){
  const mark=q.decimal;
  return '<div class="numeric"><label class="numline '+(answered?ok?'right':'wrong':'')+'"><input autocomplete="off" dir="ltr" maxlength="18" aria-label="پاسخ عددی" type="text" inputmode="'+(q.decimal?'decimal':'numeric')+'" id="response" placeholder="؟" value="'+clean(raw)+'" '+(answered?'readonly':'')+'>'+(q.unit?'<span>'+q.unit+'</span>':'')+'</label>'+(!answered&&mark?btn('mark','ممیز ٫','sep'):'')+'</div>';
 }
+function helpBox(q){
+ if(!q.hint)return '';
+ const b=q.bridge;
+ const hops=b?'<div class="count-bridge" dir="ltr"><b>'+fa(b[0])+'</b><i><span>+'+fa(b[3])+'</span>⟶</i><b>'+fa(b[1])+'</b><i><span>+؟</span>⟶</i><b>'+fa(b[2])+'</b></div>':'';
+ return '<details class="learning-tip"'+(q.guided?' open':'')+'><summary>'+icon('light',18)+'راهنمایی</summary><p>'+f(q.hint)+'</p>'+hops+'</details>';
+}
 function game(){
  const r=recs[id],n=r.pos,q=set[n],prev=r.answers[n],answered=prev!==null,raw=answered?prev:current,ok=correct(q,raw);
  const remaining=r.answers.filter(x=>x===null).length;
@@ -465,7 +508,7 @@ function game(){
  let prompt=f(q.text).replace('___','<span class="gapword">'+(raw?val(raw):'؟')+'</span>');
  return '<div class="horizon"></div><main class="play">'+backBar(isDaily()?'تمرین '+subjects[id[1]]+' · '+item(q.source)[0]:(stage(id)?'مرحلهٔ '+fa(stage(id))+' · ':'')+item(id)[0])+'<div class="gamebar"><span>'+label+'</span><div class="steps">'+steps+'</div><span class="earned" aria-label="تعداد پاسخ‌های درست">'+icon('check',18)+fa(set.filter((qq,i)=>correct(qq,r.answers[i])).length)+'</span></div>'+
  '<form class="quiz" id="quiz"><header><span>'+formats[q.kind]+'</span>'+sprite(item(q.source||id)[1])+'</header><h1>'+prompt+'</h1>'+
- (q.hint&&!answered?'<details><summary>'+icon('light',18)+'راهنمایی</summary><p>'+f(q.hint)+'</p></details>':'')+D.fig(q.fig)+
+ D.fig(q.fig)+(!answered?helpBox(q):'')+
  (q.choices&&!q.pairs?answerOptions(q,answered,raw):q.pairs?matching(q,answered,raw):numeric(q,answered,raw,ok))+
  feedback+'<div class="actionbar"><button type="submit" class="go" '+(!answered&&!ready(q)?'disabled':'')+'>'+(answered?remaining?'سؤال بعدی':'دیدن نتیجه':'بررسی پاسخ')+'</button></div></form><div class="rest">'+btn('pause',icon('home',18)+(answered&&n===4&&stage(id)?'نصف راه رو اومدی! استراحت کن':'توقف و ادامه در فرصتی دیگر'),'quiet')+'</div></main>';
 }
@@ -493,7 +536,7 @@ function submit(){
    current='';selected='';focusRow=-1;
    if(j===-1){
     const sc=set.filter((qq,i)=>correct(qq,r.answers[i])).length;
-    r.done=true;if(stage(id))r.passed=true;if(sc>r.best)r.topAt=Date.now();r.best=Math.max(sc,r.best);page='result';save(id);paint();rain();tune('win');return;
+    r.done=true;if(stage(id))r.passed=true;if(sc>r.best)r.topAt=Date.now();r.best=Math.max(sc,r.best);D.Surf.grant(player.state,id,r,sc);page='result';save(id);paint();rain();tune('win');return;
    }
    r.pos=j;save(id);paint();tune('step');return;
  }
@@ -556,6 +599,7 @@ root.addEventListener('click',ev=>{
  if(!session&&(act==='loginMode'||act==='createMode')){creating=act==='createMode';paint(false);return}
  if(!session)return;
  if(act==='signout'||act==='leaveNow'){signOut(act==='leaveNow');return}
+ if(page==='surf'&&ride?.busy)return;
  if(act==='sound'){sound=!sound;save();tune('yes');el.outerHTML=soundBtn();return}
  if(page==='surf'){ride?.handle(act);return}
  if(act==='surf'&&page==='result'){startSurf();return}

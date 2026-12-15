@@ -63,22 +63,56 @@
   }
   if(!D.owns(s,s.prefs.hero,s.prefs.hat))s.prefs.hat=0;
   s.shop.looks[s.prefs.hero]=s.prefs.hat;
+  D.Surf?.bind(s);
+  // Preserve answered v4.1 daily questions. Refill only unanswered slots at the child's actual level.
+  const day=s.records.dm;
+  if(grade==='2'&&day&&!day.scope&&!day.done){
+   day.scope=D.mathScope(s);day.retain=day.answers.reduce((n,a,i)=>a===null?n:n|(1<<i),0);
+  }
   return true;
  };
  D.dayKey=(time=Date.now())=>new Date(time+12600000).toISOString().slice(0,10);
  D.playerName=s=>String(s||'').normalize('NFKC').replace(/[\u200c\u200d]/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک').trim().replace(/\s+/g,' ');
  D.identity=s=>D.norm(D.playerName(s)).toLowerCase();
- D.dailySet=(grade,lesson,seed,preDecimal=false)=>{
+ D.mathScope=state=>{
+  const scope=[1,0,0,0,0,0,0,0];
+  for(const [k,r] of Object.entries(state.records)){
+   const m=/^m2-([1-8])\.([1-9]|10)$/.exec(k);
+   if(m&&r.best>0)scope[+m[1]-1]=Math.max(scope[+m[1]-1],+m[2]);
+  }
+  return scope;
+ };
+ D.dailySet=(grade,lesson,seed,preDecimal=false,scope=[1,0,0,0,0,0,0,0])=>{
   const book=lesson+grade,math=lesson==='m',R=D.Rng((seed^(math?1834821:58111919))>>>0);
+  if(book==='m2'&&scope){
+   const pool=R.shuffle(scope.map((limit,i)=>({limit,id:'m2-'+(i+1)})).filter(o=>o.limit>0));
+   const skills=R.shuffle([0,2,3,5,7]);
+   return skills.map((skill,i)=>{
+    const {id,limit}=pool[i%pool.length],stage=R.r(1,limit);
+    const q=D.makeStage(id,stage,R.r(1,2147483647)).find(v=>v.skill===skill);
+    return {...q,source:id,sourceStage:stage};
+   });
+  }
   const chapters=R.shuffle(D.books[book].map((_,i)=>book+'-'+(i+1)).filter(ch=>!preDecimal||ch!=='m5-5')).slice(0,5);
   const types=R.shuffle([0,2,3,5,7]);
   return chapters.map((id,i)=>{
     const sub=R.r(1,2147483647);
-    const q=math?D.makeStage(id,[1,2,3,4,5][i],sub).find(v=>v.skill===types[i]):D.round(id,sub)[R.r(0,5)];
+    const q=math?D.makeStage(id,[1,2,3,4,5][i],sub,new Set(),false).find(v=>v.skill===types[i]):D.round(id,sub)[R.r(0,5)];
     return {...q,source:id};
   });
  };
- D.questions=(k,r,grade)=>D.practice(k)?D.dailySet(grade,k[1],r.seed,r.preDecimal):k.includes('.')?D.stage(k.split('.')[0],+k.split('.')[1],r):D.round(k,r.seed);
+ D.questions=(k,r,grade)=>{
+  if(D.practice(k)){
+   const archived=r.done&&grade==='2'&&k==='dm'&&!r.scope;
+   const set=D.dailySet(grade,k[1],r.seed,r.preDecimal,archived?null:r.scope);
+   if(r.retain&&k==='dm'&&grade==='2'){
+    const original=D.dailySet(grade,'m',r.seed,false,null);
+    return set.map((q,i)=>r.retain&(1<<i)?original[i]:q);
+   }
+   return set;
+  }
+  return k.includes('.')?D.stage(k.split('.')[0],+k.split('.')[1],r):D.round(k,r.seed);
+ };
  D.validRecord=(k,v,grade)=>{
   const uint=n=>Number.isInteger(n)&&n>=0&&n<=4294967295,pr=D.practice(k),path=/^m[25]-[1-8]\.([1-9]|10)$/.test(k);
   if(!pr&&(!path&&!/^[ms][25]-[1-9]\d?$/.test(k)||k[1]!==grade||!D.books[k.slice(0,2)]?.[Number(k.slice(3).split('.')[0])-1]))return false;
@@ -86,8 +120,11 @@
   if(!v||!uint(v.seed)||!Array.isArray(v.answers)||v.answers.length!==n||!v.answers.every(x=>x===null||typeof x==='string'&&x.length>0&&x.length<180))return false;
   if(!Number.isInteger(v.pos)||v.pos<0||v.pos>=n||!Number.isInteger(v.best)||v.best< -1||v.best>n||typeof v.done!=='boolean'||!Number.isSafeInteger(v.at)||v.at<1)return false;
   if(v.done&&(v.answers.includes(null)||v.best<0)||!uint(v.coins??0)||v.topAt!=null&&!Number.isSafeInteger(v.topAt))return false;
+  if('course' in v&&(!path||grade!=='2'||v.course!==2))return false;
+  if('scope' in v&&(k!=='dm'||grade!=='2'||!Array.isArray(v.scope)||v.scope.length!==8||v.scope[0]<1||!v.scope.every(n=>uint(n)&&n<=10)))return false;
+  if('retain' in v&&(!v.scope||!uint(v.retain)||v.retain>=32))return false;
   if('preDecimal' in v&&(k!=='dm'||grade!=='5'||v.preDecimal!==true))return false;
-  if(Object.keys(v).some(z=>!['preDecimal','seed','answers','done','pos','at','best','topAt','coins','base','avoid','lap','passed'].includes(z)))return false;
+  if(Object.keys(v).some(z=>!['scope','retain','course','preDecimal','seed','answers','done','pos','at','best','topAt','coins','base','avoid','lap','passed'].includes(z)))return false;
   if(!path)return ['avoid','lap','base','passed'].every(x=>!(x in v));
   return uint(v.base)&&uint(v.lap)&&v.lap>0&&(v.passed===undefined||typeof v.passed==='boolean')&&(v.avoid===undefined||Array.isArray(v.avoid)&&v.avoid.length<=100&&v.avoid.every(uint));
  };

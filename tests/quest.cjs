@@ -44,7 +44,7 @@ for(const ch of chapters)for(let pass=0;pass<150;pass++){
    }
   }
   const avoid=deck.flat().map(D.code);
-  const rec={seed:(seed+86797+j*1617)>>>0,avoid};
+  const rec={...(ch.startsWith('m2-')?{course:2}:{}),seed:(seed+86797+j*1617)>>>0,avoid};
   const again=D.stage(ch,j+1,rec);
   assert(again.every(q=>!avoid.includes(D.code(q))));
   if(pass===0)assert.deepEqual(D.stage(ch,j+1,rec),again);
